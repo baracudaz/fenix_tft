@@ -20,10 +20,12 @@ MAX_CONCURRENT_ENERGY_REQUESTS: Final[int] = 5
 # that lets late buckets still be counted.
 ENERGY_WINDOW: Final[timedelta] = timedelta(hours=48)
 
-# The cloud stamps an hourly energy bucket with the END of the hour it covers
-# (compared against a grid meter, see issue #154): subtract this to get the
-# start of the hour.
+# The cloud stamps an hourly energy bucket of a TFT thermostat with the END of
+# the hour it covers (compared against a grid meter, see issue #154): subtract
+# this to get the start of the hour. WiFi Box buckets are stamped with the
+# START of the hour (first bucket after the box came online), so no shift.
 ENERGY_BUCKET_OFFSET: Final[timedelta] = timedelta(hours=1)
+WIFI_BOX_DEVICE_TYPE: Final[str] = "P08681"
 
 # Preset mode constants
 PRESET_MODE_OFF: Final[int] = 0

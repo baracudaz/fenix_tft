@@ -182,6 +182,10 @@ async def test_import_historical_statistics_rebases_future_sums(
         )
 
     assert fetch_history.await_args.args[5] == 28
+    # TFT room: buckets are stamped at the end of the hour
+    assert fetch_history.await_args.kwargs["bucket_offset"] == (
+        dt_util.dt.timedelta(hours=1)
+    )
     recorder.async_adjust_statistics.assert_called_once_with(
         "fenix_tft:home_living_room_daily_energy_consumption_history",
         import_end,
@@ -547,4 +551,38 @@ async def test_fetch_historical_energy_data_books_hourly_buckets_in_their_hour()
         (end_date - hour, 200.0),
         (None, 7.0),
         (day_stamp, 900.0),
+    ]
+
+
+async def test_fetch_historical_energy_data_wifi_box_keeps_hourly_stamps():
+    """Without a bucket offset hourly buckets and the query keep their stamps."""
+    end_date = dt_util.parse_datetime("2026-11-06T00:00:00+00:00")
+    assert end_date is not None
+    hourly_start = end_date - dt_util.dt.timedelta(days=7)
+    hour = dt_util.dt.timedelta(hours=1)
+
+    client = AsyncMock()
+    client.get_room_energy.return_value = [
+        energy_bucket(hourly_start, 50.0),
+        energy_bucket(end_date - hour, 200.0),
+    ]
+
+    with patch("custom_components.fenix_tft.asyncio.sleep", return_value=None):
+        result = await fenix_tft._fetch_historical_energy_data(
+            client,
+            "installation-id",
+            "room-id",
+            hourly_start,
+            end_date,
+            7,
+            "Bedroom",
+            bucket_offset=dt_util.dt.timedelta(0),
+        )
+
+    client.get_room_energy.assert_awaited_once_with(
+        "installation-id", "room-id", hourly_start, end_date, EnergyPeriod.HOUR
+    )
+    assert [(bucket.start, bucket.value) for bucket in result] == [
+        (hourly_start, 50.0),
+        (end_date - hour, 200.0),
     ]

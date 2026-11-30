@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -175,3 +175,17 @@ async def test_late_bucket_rewrites_following_sums(hass, recorder):
         (_utc(20), 200.0, 300.0),
         (_utc(21), 300.0, 600.0),
     ]
+
+
+async def test_wifi_box_buckets_keep_their_stamp(hass, recorder):
+    """WiFi Box buckets are stamped with the start of their hour: no shift."""
+    await async_import_recent_energy(
+        hass,
+        MOCK_ROOM_ID,
+        "Living Room",
+        [energy_bucket(_utc(22), 1650.0), energy_bucket(_utc(21), 100.0)],
+        timedelta(0),
+    )
+
+    _, rows = _written(recorder)
+    assert rows == [(_utc(21), 100.0, 100.0), (_utc(22), 1650.0, 1750.0)]

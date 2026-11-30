@@ -286,12 +286,13 @@ async def async_import_recent_energy(
     room_id: str,
     room_name: str,
     buckets: list[EnergyMetric],
+    bucket_offset: timedelta = ENERGY_BUCKET_OFFSET,
 ) -> int:
     """
     Write a room's recent hourly energy buckets as external statistics.
 
     Each bucket is booked in the hour it covers (its stamp minus
-    ENERGY_BUCKET_OFFSET). All hours of the window are rewritten on every call,
+    bucket_offset). All hours of the window are rewritten on every call,
     so buckets that arrive late or change later fix the running sum of the
     hours after them. Returns the number of hours written.
     """
@@ -300,7 +301,7 @@ async def async_import_recent_energy(
     for bucket in buckets:
         if bucket.start is None:
             continue
-        start = bucket.start - ENERGY_BUCKET_OFFSET
+        start = bucket.start - bucket_offset
         if start + timedelta(hours=1) > now:
             continue  # not complete yet
         hourly[start] = hourly.get(start, 0.0) + max(bucket.processed_value, 0.0)

@@ -22,6 +22,7 @@ from pyfenixcontrol import (
 
 from .const import (
     DOMAIN,
+    ENERGY_BUCKET_OFFSET,
     ENERGY_WINDOW,
     HVAC_ACTION_HEATING,
     HVAC_ACTION_IDLE,
@@ -33,7 +34,7 @@ from .const import (
     PRESET_MODE_DEFROST,
     PRESET_MODE_OFF,
 )
-from .helpers import device_display_name
+from .helpers import device_display_name, energy_bucket_offset
 from .statistics import async_import_recent_energy
 
 if TYPE_CHECKING:
@@ -50,9 +51,12 @@ class RoomEnergy:
 
     # "<installation> <room>", like the names of the room's thermostats
     name: str
-    # Buckets over ENERGY_WINDOW as stamped by the cloud (end of the hour);
-    # None if they could not be fetched
+    # Buckets over ENERGY_WINDOW as stamped by the cloud; None if they could
+    # not be fetched
     buckets: list[EnergyMetric] | None
+    # Stamp minus this = start of the hour a bucket covers (depends on the
+    # device type, see energy_bucket_offset)
+    bucket_offset: timedelta = ENERGY_BUCKET_OFFSET
 
 
 @dataclass(slots=True)
@@ -227,6 +231,12 @@ class FenixTFTCoordinator(DataUpdateCoordinator[FenixTFTData]):
                     room_names.get((installation_id, room_id)), device
                 ),
                 buckets=buckets,
+                bucket_offset=energy_bucket_offset(
+                    room_device.model
+                    for room_device in devices
+                    if (room_device.installation_id, room_device.room_id)
+                    == (installation_id, room_id)
+                ),
             )
             for ((installation_id, room_id), device), buckets in zip(
                 rooms.items(), metrics, strict=True
@@ -297,7 +307,7 @@ class FenixTFTCoordinator(DataUpdateCoordinator[FenixTFTData]):
                 continue
             try:
                 await async_import_recent_energy(
-                    self.hass, room_id, room.name, room.buckets
+                    self.hass, room_id, room.name, room.buckets, room.bucket_offset
                 )
             except Exception:
                 _LOGGER.exception(

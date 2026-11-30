@@ -259,7 +259,7 @@ data:
 - Data gaps: Backfill missing periods after connectivity issues
 - Migration: Import data when moving from another system
 
-**Note:** Imported data appears as a separate external statistic (e.g., `fenix_tft:bedroom_daily_energy_consumption_history`) that can be added to the Energy Dashboard. This keeps historical imports separate from the main sensor's current data. The service maintains cumulative sum continuity and aligns with Home Assistant's hourly statistic buckets to prevent double-counting. Hourly data is booked in the hour it covers: the cloud stamps each hourly bucket with the end of its hour, so the import moves it one hour back.
+**Note:** Imported data appears as a separate external statistic (e.g., `fenix_tft:bedroom_daily_energy_consumption_history`) that can be added to the Energy Dashboard. This keeps historical imports separate from the main sensor's current data. The service maintains cumulative sum continuity and aligns with Home Assistant's hourly statistic buckets to prevent double-counting. Hourly data is booked in the hour it covers: TFT thermostats stamp each hourly bucket with the end of its hour, so the import moves it one hour back (WiFi Box buckets are stamped with the start of the hour and stay).
 
 ## Sensors
 
@@ -279,8 +279,8 @@ Each thermostat provides a set of sensors you can use in dashboards, automations
 ## Energy in the Energy Dashboard
 
 The FENIX cloud reports energy per room as hourly buckets. A bucket is published
-about 1.5–2 hours after its hour ends, and is stamped with the end of the hour it
-covers. Two sources are available:
+about 1.5–2 hours after its hour ends. TFT thermostats stamp it with the end of the
+hour it covers, the WiFi Box with the start. Two sources are available:
 
 - **"<installation> <room> energy (hourly)"** (external statistic
   `fenix_tft:energy_<room id>`, recommended): each bucket is booked in the hour it

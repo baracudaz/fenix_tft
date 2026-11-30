@@ -33,6 +33,7 @@ from custom_components.fenix_tft.coordinator import (
     CONSECUTIVE_FAILURES_BEFORE_ISSUE,
     FenixTFTCoordinator,
 )
+from custom_components.fenix_tft.helpers import energy_bucket_offset
 
 from .conftest import (
     MOCK_DEVICE,
@@ -442,8 +443,9 @@ async def test_coordinator_imports_energy_only_when_changed(
     await coordinator._async_update_data()
 
     mock_import_recent_energy.assert_awaited_once()
-    _, room_id, name, buckets = mock_import_recent_energy.call_args.args
+    _, room_id, name, buckets, offset = mock_import_recent_energy.call_args.args
     assert (room_id, name) == (MOCK_ROOM_ID, "Home Living Room")
+    assert offset == timedelta(hours=1)  # TFT: stamped at the end of the hour
     assert [bucket.processed_value for bucket in buckets] == [120.0, 80.5]
 
     late = [*mock_energy(), energy_bucket(dt_util.utcnow(), 50.0)]
@@ -490,3 +492,33 @@ async def test_coordinator_room_name_falls_back_to_device(coordinator, mock_clie
     data = await coordinator._async_update_data()
 
     assert data.room_energy[MOCK_ROOM_ID].name == "Home Living Room"
+
+
+@pytest.mark.parametrize(
+    ("device_types", "expected"),
+    [
+        (["P07542"], timedelta(hours=1)),
+        (["P08639"], timedelta(hours=1)),
+        (["P08681"], timedelta(0)),
+        (["P08681", "P08681"], timedelta(0)),
+        (["P08681", "P07542"], timedelta(hours=1)),  # mixed room: TFT shift
+        ([None], timedelta(hours=1)),
+        ([], timedelta(hours=1)),
+    ],
+)
+def test_energy_bucket_offset(device_types, expected):
+    """Only rooms with nothing but WiFi Boxes keep the bucket stamp."""
+    assert energy_bucket_offset(device_types) == expected
+
+
+async def test_coordinator_wifi_box_room_has_no_bucket_offset(
+    coordinator, mock_client, mock_import_recent_energy
+):
+    """A WiFi Box room is imported without the end-of-hour shift."""
+    mock_client.get_devices.return_value = [
+        dataclasses.replace(MOCK_DEVICE, model="P08681")
+    ]
+    data = await coordinator._async_update_data()
+
+    assert data.room_energy[MOCK_ROOM_ID].bucket_offset == timedelta(0)
+    assert mock_import_recent_energy.call_args.args[4] == timedelta(0)
