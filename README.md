@@ -31,7 +31,7 @@ Here is the thermostat integration in action.
 - **Climate Control**: Temperature control (in the range each thermostat accepts, usually 5–35 °C; 0.5 °C steps), heating modes (Off/Manual/Program), real-time monitoring
 - **Energy Monitoring**: Daily consumption tracking with Home Assistant Energy Dashboard integration
 - **Holiday Mode**: Set and cancel holiday schedules with automatic control locking during holidays
-- **Multi-Sensor Support**: Room/floor temperatures, target & difference metrics, HVAC status, connectivity, energy, holiday state & end timestamp
+- **Multi-Sensor Support**: Room/floor temperatures, target temperature, HVAC status, connectivity, energy, holiday state & end timestamp
 - **Multi-Device**: Supports multiple thermostats across different rooms
 - **Reconfigure**: Update credentials without removing and re-adding the integration
 - **Diagnostics**: Built-in diagnostics panel for troubleshooting (redacts sensitive data)
@@ -270,8 +270,6 @@ Each thermostat provides a set of sensors you can use in dashboards, automations
 | `*_ambient_temperature` | Current room temperature (°C). |
 | `*_floor_temperature` | Floor probe temperature (°C). Only if the thermostat reports one; TFT Wi-Fi thermostats currently don't ([#183](https://github.com/baracudaz/fenix_tft/issues/183)). |
 | `*_target_temperature` | Target temperature (°C). |
-| `*_temperature_difference` | Target minus current temperature (°C). |
-| `*_floor_air_difference` | Floor minus ambient temperature (°C). Same condition as the floor temperature. |
 | `*_hvac_state` | Heating state: `heating`, `idle`, `off`. |
 | `*_connectivity_status` | `connected` / `disconnected`. |
 | `*_daily_energy_consumption` | Accumulated energy for today (Wh). |
@@ -306,14 +304,17 @@ from your electricity meter:
 
 - **Heater power setting**: if the configured power (often a default of 1 kW)
   is higher or lower than the real power of the heating mat or cable, every
-  hour is off by the same ratio. Set the real value on the thermostat itself
-  (installation menu → Statistics → Heating Power; the TFT Wi-Fi RF has
-  separate levels for its wired and RF outputs). It can't be changed from
-  Home Assistant.
+  hour is off by the same ratio. Set the installed power of the mat or cable on
+  the thermostat itself (Settings (gear) → Statistics → Heating power; the
+  TFT Wi-Fi RF has separate levels for its wired and RF outputs). It can't be
+  changed from Home Assistant.
 - **Tariffs with ripple control (HDO)**: on direct-heating tariffs the
   distributor switches the heating circuits off for a few hours a day. The
-  thermostat stays powered and keeps counting while the room cools, so energy
-  is reported for hours in which the heater got no current ([#179](https://github.com/baracudaz/fenix_tft/issues/179)).
+  thermostat has no input for the blocking signal. It's usually wired so that
+  HDO switches it off together with the heating, and then nothing is counted.
+  If the thermostat stays powered during blocking, it keeps counting while the
+  room cools, so energy is reported for hours in which the heater got no
+  current ([#179](https://github.com/baracudaz/fenix_tft/issues/179)).
 
 The integration shows the energy as the cloud reports it and doesn't correct it.
 

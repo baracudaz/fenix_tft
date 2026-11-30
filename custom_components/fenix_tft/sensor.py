@@ -11,6 +11,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import UnitOfEnergy, UnitOfTemperature
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import EntityCategory
 from homeassistant.util import dt as dt_util
 
@@ -29,19 +30,24 @@ if TYPE_CHECKING:
 
     from homeassistant.core import HomeAssistant
     from homeassistant.helpers.entity_platform import AddEntitiesCallback
+    from pyfenixcontrol import Device
 
     from . import FenixTFTConfigEntry
     from .coordinator import FenixTFTCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
+# Sensors dropped in 1.9.0; template helpers can compute them
+REMOVED_SENSOR_KEYS = ("_temperature_difference", "_floor_air_difference")
+
 
 async def async_setup_entry(
-    _: HomeAssistant,
+    hass: HomeAssistant,
     entry: FenixTFTConfigEntry,
     async_add_entities: AddEntitiesCallback,
 ) -> None:
     """Set up Fenix TFT sensor entities from a config entry."""
+    _remove_dropped_sensors(hass, entry)
     data = entry.runtime_data
     coordinator = data["coordinator"]
 
@@ -79,17 +85,9 @@ async def async_setup_entry(
         if dev.target_temperature is not None:
             entities.append(FenixTargetTempSensor(coordinator, device_id))
 
-        # 9. Temperature difference (Disabled)
-        if dev.target_temperature is not None and dev.room_temperature is not None:
-            entities.append(FenixTempDifferenceSensor(coordinator, device_id))
-
-        # 10. Floor temperature (Disabled)
+        # 9. Floor temperature (Disabled)
         if dev.floor_temperature is not None:
             entities.append(FenixFloorTempSensor(coordinator, device_id))
-
-        # 11. Floor-air difference (Disabled)
-        if dev.floor_temperature is not None and dev.room_temperature is not None:
-            entities.append(FenixFloorAirDifferenceSensor(coordinator, device_id))
 
         # Diagnostic sensors
         entities.append(FenixConnectivitySensor(coordinator, device_id))
@@ -98,12 +96,21 @@ async def async_setup_entry(
         async_add_entities(entities)
 
 
+def _remove_dropped_sensors(hass: HomeAssistant, entry: FenixTFTConfigEntry) -> None:
+    """Remove sensors that are no longer provided from the entity registry."""
+    registry = er.async_get(hass)
+    for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if entity.domain == "sensor" and entity.unique_id.endswith(REMOVED_SENSOR_KEYS):
+            registry.async_remove(entity.entity_id)
+
+
 class FenixFloorTempSensor(FenixTFTEntity, SensorEntity):
     """Representation of a Fenix TFT floor temperature sensor."""
 
     _attr_translation_key = "floor_temperature"
     _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
     _attr_device_class = SensorDeviceClass.TEMPERATURE
+    _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_entity_registry_enabled_default = False
 
     def __init__(self, coordinator: FenixTFTCoordinator, device_id: str) -> None:
@@ -133,6 +140,7 @@ class FenixAmbientTempSensor(FenixTFTEntity, SensorEntity):
     _attr_translation_key = "ambient_temperature"
     _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
     _attr_device_class = SensorDeviceClass.TEMPERATURE
+    _attr_state_class = SensorStateClass.MEASUREMENT
 
     def __init__(self, coordinator: FenixTFTCoordinator, device_id: str) -> None:
         """Initialize a Fenix TFT ambient temperature sensor."""
@@ -152,6 +160,7 @@ class FenixTargetTempSensor(FenixTFTEntity, SensorEntity):
     _attr_translation_key = "target_temperature"
     _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
     _attr_device_class = SensorDeviceClass.TEMPERATURE
+    _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_entity_registry_enabled_default = False
 
     def __init__(self, coordinator: FenixTFTCoordinator, device_id: str) -> None:
@@ -172,45 +181,6 @@ class FenixTargetTempSensor(FenixTFTEntity, SensorEntity):
         """Return the target temperature."""
         dev = self._device
         return dev.target_temperature if dev else None
-
-
-class FenixTempDifferenceSensor(FenixTFTEntity, SensorEntity):
-    """Representation of a Fenix TFT temperature difference sensor."""
-
-    _attr_translation_key = "temperature_difference"
-    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
-    _attr_device_class = SensorDeviceClass.TEMPERATURE
-    _attr_entity_registry_enabled_default = False
-
-    def __init__(self, coordinator: FenixTFTCoordinator, device_id: str) -> None:
-        """Initialize a Fenix TFT temperature difference sensor."""
-        super().__init__(coordinator, device_id)
-        self._attr_unique_id = f"{device_id}_temperature_difference"
-
-    @property
-    def available(self) -> bool:
-        """Return if entity is available."""
-        dev = self._device
-        return (
-            super().available
-            and dev is not None
-            and dev.target_temperature is not None
-            and dev.room_temperature is not None
-        )
-
-    @property
-    def native_value(self) -> float | None:
-        """Return the temperature difference (target - current)."""
-        dev = self._device
-        if not dev:
-            return None
-
-        target = dev.target_temperature
-        current = dev.room_temperature
-
-        if target is not None and current is not None:
-            return round(target - current, 1)
-        return None
 
 
 class FenixHvacStateSensor(FenixTFTEntity, SensorEntity):
@@ -286,45 +256,6 @@ class FenixPresetModeSensor(FenixTFTEntity, SensorEntity):
         return display_name.lower() if display_name else None
 
 
-class FenixFloorAirDifferenceSensor(FenixTFTEntity, SensorEntity):
-    """Representation of a Fenix TFT floor-air temperature difference sensor."""
-
-    _attr_translation_key = "floor_air_difference"
-    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
-    _attr_device_class = SensorDeviceClass.TEMPERATURE
-    _attr_entity_registry_enabled_default = False
-
-    def __init__(self, coordinator: FenixTFTCoordinator, device_id: str) -> None:
-        """Initialize a Fenix TFT floor-air difference sensor."""
-        super().__init__(coordinator, device_id)
-        self._attr_unique_id = f"{device_id}_floor_air_difference"
-
-    @property
-    def available(self) -> bool:
-        """Return if entity is available."""
-        dev = self._device
-        return (
-            super().available
-            and dev is not None
-            and dev.floor_temperature is not None
-            and dev.room_temperature is not None
-        )
-
-    @property
-    def native_value(self) -> float | None:
-        """Return the floor-air temperature difference."""
-        dev = self._device
-        if not dev:
-            return None
-
-        floor_temp = dev.floor_temperature
-        current_temp = dev.room_temperature
-
-        if floor_temp is not None and current_temp is not None:
-            return round(floor_temp - current_temp, 1)
-        return None
-
-
 class FenixConnectivitySensor(FenixTFTEntity, SensorEntity):
     """Representation of a Fenix TFT connectivity sensor."""
 
@@ -384,6 +315,18 @@ class FenixEnergyConsumptionSensor(FenixTFTEntity, SensorEntity):
         return self.coordinator.data.daily_energy.get(self._device_id)
 
 
+def _holiday_mode_name(dev: Device) -> str:
+    """
+    Return the display name of what an active holiday does.
+
+    H4 only tells that a holiday is active (it reads 2 for every holiday); what
+    the holiday does is its configured mode, H3[0]. H4 is the fallback for a
+    device that doesn't report H3.
+    """
+    mode = dev.holiday_mode or dev.active_holiday_mode
+    return HOLIDAY_MODE_DISPLAY_NAMES.get(mode, f"Unknown ({mode})")
+
+
 class FenixHolidayModeSensor(FenixTFTEntity, SensorEntity):
     """Representation of a Fenix TFT holiday mode sensor."""
 
@@ -405,8 +348,8 @@ class FenixHolidayModeSensor(FenixTFTEntity, SensorEntity):
         """
         Return the currently active holiday mode.
 
-        This uses H4 (active_holiday_mode) which is the real-time indicator
-        of whether a holiday is actively being applied to the device.
+        H4 (active_holiday_mode) tells whether a holiday is being applied to
+        the device; the mode itself is the configured one, H3[0] (holiday_mode).
         """
         dev = self._device
         none_display = HOLIDAY_MODE_DISPLAY_NAMES.get(HOLIDAY_MODE_NONE, "None")
@@ -415,16 +358,12 @@ class FenixHolidayModeSensor(FenixTFTEntity, SensorEntity):
             return none_display
 
         # API field mapping:
-        # active_holiday_mode = H4 field (PRIMARY indicator)
-        #   (0=None/not active, 1=Off, 2=Reduce/Eco, 5=Defrost, 8=Sunday)
+        # active_holiday_mode = H4 field: 0 = no holiday, otherwise a holiday is
+        #   active (reads 2 for every holiday mode)
+        # holiday_mode = H3[0] field: what the holiday does
+        #   (0=None, 1=Off, 2=Reduce/Eco, 5=Defrost, 8=Sunday)
         # preset_mode = Cm field
         #   (0=Off, 1=Holidays, 2=Program, 4=Defrost, 5=Boost, 6=Manual)
-        # holiday_mode = H3[0] field (configured mode, not necessarily active)
-        #   (0=None, 1=Off, 2=Reduce/Eco, 5=Defrost, 8=Sunday)
-        # hvac_action = Hs field - dual purpose:
-        #   - Normal mode: heating status (0=idle, 1=heating, 2=off)
-        #   - Holiday mode (Cm=1): holiday mode type
-        #     (1=Off, 2=Reduce, 5=Defrost, 8=Sunday)
         # Note: H1 (holiday_start) is unreliable - updated dynamically by API
         active_holiday_mode = dev.active_holiday_mode
         holiday_end = dev.holiday_end
@@ -458,15 +397,9 @@ class FenixHolidayModeSensor(FenixTFTEntity, SensorEntity):
             )
             return none_display
 
-        # Return the active mode from H4
-        mode_name = HOLIDAY_MODE_DISPLAY_NAMES.get(
-            active_holiday_mode, f"Unknown ({active_holiday_mode})"
-        )
+        mode_name = _holiday_mode_name(dev)
         _LOGGER.debug(
-            "Device %s has active holiday mode: %s (%s)",
-            self._device_id,
-            mode_name,
-            active_holiday_mode,
+            "Device %s has active holiday mode: %s", self._device_id, mode_name
         )
         return mode_name
 
@@ -594,12 +527,7 @@ class FenixHolidayUntilSensor(FenixTFTEntity, SensorEntity):
         if not end_dt or dt_util.now() > end_dt:
             return {}
 
-        # Return the active mode from H4
-        mode_display = HOLIDAY_MODE_DISPLAY_NAMES.get(
-            active_holiday_mode, f"Unknown ({active_holiday_mode})"
-        )
-
-        return {"mode": mode_display}
+        return {"mode": _holiday_mode_name(dev)}
 
 
 class FenixHolidayTargetTempSensor(FenixTFTEntity, SensorEntity):
@@ -608,6 +536,7 @@ class FenixHolidayTargetTempSensor(FenixTFTEntity, SensorEntity):
     _attr_translation_key = "holiday_target_temperature"
     _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
     _attr_device_class = SensorDeviceClass.TEMPERATURE
+    _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_entity_registry_enabled_default = False
 
     def __init__(self, coordinator: FenixTFTCoordinator, device_id: str) -> None:

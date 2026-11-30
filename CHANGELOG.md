@@ -11,6 +11,73 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.9.0] - 2026-11-15
+
+**Breaking:** the *Temperature difference* and *Floor-air difference* sensors are removed (see Removed). Automations, dashboards and templates that use them need a template helper instead.
+
+### Removed
+
+- The *Temperature difference* (target − room) and *Floor-air difference* (floor − room) sensors. Both were disabled by default and only subtracted two values that other entities already show; the floor-air difference was never created, because no thermostat currently reports a floor temperature. Their entities are removed from the entity registry on the first start. To keep the target − room difference, create a template sensor (Settings → Devices & services → Helpers → Template → Sensor) with the state `{{ (state_attr('climate.living_room', 'temperature') | float(0) - state_attr('climate.living_room', 'current_temperature') | float(0)) | round(1) }}`, replacing `climate.living_room` with your thermostat ([#244](https://github.com/baracudaz/fenix_tft/pull/244)).
+
+### Fixed
+
+- The temperature sensors (room, floor, target and holiday target) now keep long-term statistics. They had no state class, so Home Assistant kept only their raw history, which is purged after `purge_keep_days` (10 days by default): older graphs were empty, and there was no hourly mean / min / max. Statistics start with this release; history that has already been purged can't be recovered ([#243](https://github.com/baracudaz/fenix_tft/pull/243), closes [#242](https://github.com/baracudaz/fenix_tft/issues/242)).
+
+---
+
+## [1.8.1] - 2026-11-12
+
+### Fixed
+
+- A holiday that starts while a mode, preset or temperature command is being sent is shown right away. Before, the command's mode was shown over the holiday for up to 10 seconds, or until the next update if the command finished after the update (for example "Off" instead of "Auto" during the holiday) ([#239](https://github.com/baracudaz/fenix_tft/pull/239)).
+
+---
+
+## [1.8.0] - 2026-11-11
+
+**Breaking:** automations, conditions and dashboards that check for the preset `home` or `away` need updating to `program` / `defrost` (see Changed).
+
+### Changed
+
+- **Presets are named after the thermostat modes, as in the core FENIX Control integration:** Program is `program` (was `home`) and Defrost is `defrost` (was `away`); Boost stays `boost`. The labels shown in Home Assistant (Program, Defrost, Boost and their translations) don't change. This follows the review of the core integration: presets don't have to use Home Assistant's standard names. `climate.set_preset_mode` still accepts the former names `home`, `away`, `eco` and `comfort` ([#235](https://github.com/baracudaz/fenix_tft/pull/235)).
+
+### Fixed
+
+- The climate entity shows the HVAC action (heating / idle) during a holiday again. It was hidden on the assumption that the thermostat reports the holiday mode in its heating state then; a test on a TFT Wi-Fi RF and a WiFi Box showed that the heating state stays correct. The off mode shows "Off" even when the thermostat sends no heating state ([#236](https://github.com/baracudaz/fenix_tft/pull/236)).
+- A WiFi Box in a holiday that turns the heating off shows the HVAC mode "Off" instead of "Auto", like the TFT thermostats. During a holiday the climate entity shows "Auto", or "Off" if the holiday turns the heating off, whatever mode the device itself reports ([#236](https://github.com/baracudaz/fenix_tft/pull/236)).
+- The *Holiday mode* sensor and the `mode` attribute of the *Holiday until* sensor show what the holiday actually does (Off, Reduce, Defrost or Sunday schedule). They read a property that is the same for every active holiday, so they showed "Reduce (Eco)" whatever was chosen ([#236](https://github.com/baracudaz/fenix_tft/pull/236)).
+
+---
+
+## [1.7.3] - 2026-11-10
+
+### Fixed
+
+- `climate.set_temperature` with a temperature and an HVAC mode now works while the thermostat is off (for example `hvac_mode: heat` turns it on with that target); before, Home Assistant rejected the call. The HVAC mode given with a temperature is now applied in the other modes too; it used to be ignored. A temperature without an HVAC mode is still rejected while the thermostat is off, so it can't switch the heating on by itself ([#232](https://github.com/baracudaz/fenix_tft/pull/232)).
+
+---
+
+## [1.7.2] - 2026-11-10
+
+### Fixed
+
+- WiFi Box: no floor temperature sensors any more. The box sends a floor temperature value, but the cloud provider confirmed it means nothing there (no floor probe). Raw error values (0x7FFF) no longer show up as absurd temperatures. Both via pyfenixcontrol 0.5.1 ([#230](https://github.com/baracudaz/fenix_tft/pull/230)). Existing WiFi Box floor sensors stay as unavailable entities and can be deleted.
+
+---
+
+## [1.7.1] - 2026-11-10
+
+### Fixed
+
+- Setting a target temperature in Fahrenheit no longer fails with "not a valid step": the converted value is rounded to the thermostat's 0.5 °C step ([#225](https://github.com/baracudaz/fenix_tft/pull/225)).
+- With Fahrenheit, the thermostat card now steps the target by 1 °F; a 0.5 °F step was rounded back to the same 0.5 °C target, so the buttons seemed to do nothing ([#228](https://github.com/baracudaz/fenix_tft/pull/228)).
+
+### Changed
+
+- README: the energy sensors are calculated by the cloud from the relay's on-time and the heating power set on the thermostat, with how to set it and what this means with HDO ([#224](https://github.com/baracudaz/fenix_tft/pull/224)).
+
+---
+
 ## [1.7.0] - 2026-11-09
 
 ### Changed

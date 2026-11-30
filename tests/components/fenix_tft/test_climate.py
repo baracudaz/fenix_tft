@@ -5,9 +5,15 @@ from __future__ import annotations
 import dataclasses
 
 import pytest
-from homeassistant.components.climate import ClimateEntityFeature, HVACMode
+from homeassistant.components.climate import (
+    ATTR_TARGET_TEMP_STEP,
+    ClimateEntityFeature,
+    HVACAction,
+    HVACMode,
+)
 from homeassistant.const import ATTR_TEMPERATURE
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
 from pyfenixcontrol import FenixControlConnectionError
 
 from custom_components.fenix_tft.const import (
@@ -54,15 +60,15 @@ async def test_climate_initial_state(hass, setup_integration):
 @pytest.mark.parametrize(
     ("device_mode", "preset", "icon"),
     [
-        (PRESET_MODE_PROGRAM, "home", "mdi:clock-outline"),
-        (PRESET_MODE_DEFROST, "away", "mdi:snowflake"),
+        (PRESET_MODE_PROGRAM, "program", "mdi:clock-outline"),
+        (PRESET_MODE_DEFROST, "defrost", "mdi:snowflake"),
         (PRESET_MODE_BOOST, "boost", "mdi:fire"),
     ],
 )
-async def test_climate_reports_standard_presets(  # noqa: PLR0913, PLR0917
+async def test_climate_reports_presets(  # noqa: PLR0913, PLR0917
     hass, mock_config_entry, mock_client, device_mode, preset, icon
 ):
-    """Program, Defrost and Boost show as HA's home, away and boost presets."""
+    """Program, Defrost and Boost show as presets named like the modes."""
     mock_client.get_devices.return_value = [
         dataclasses.replace(MOCK_DEVICE, preset_mode=device_mode)
     ]
@@ -72,7 +78,7 @@ async def test_climate_reports_standard_presets(  # noqa: PLR0913, PLR0917
 
     state = hass.states.get(_get_climate_entity_id(hass))
     assert state.state == HVACMode.AUTO
-    assert state.attributes["preset_modes"] == ["home", "away", "boost"]
+    assert state.attributes["preset_modes"] == ["program", "defrost", "boost"]
     assert state.attributes["preset_mode"] == preset
     assert state.attributes["icon"] == icon
 
@@ -104,17 +110,66 @@ async def test_climate_hvac_action(  # noqa: PLR0913, PLR0917
     assert state.attributes.get("hvac_action") == action
 
 
-async def test_climate_hvac_action_unknown_during_holiday(
-    hass, mock_config_entry, mock_client
+@pytest.mark.parametrize(
+    ("hvac_state", "hvac_action"), [(1, HVACAction.HEATING), (2, HVACAction.IDLE)]
+)
+async def test_climate_hvac_action_during_holiday(
+    hass, mock_config_entry, mock_client, hvac_state, hvac_action
 ):
-    """During a holiday the heating state carries the holiday mode: no action."""
-    mock_client.get_devices.return_value = [MOCK_DEVICE_HOLIDAY]
+    """The thermostat keeps reporting whether it heats during a holiday."""
+    mock_client.get_devices.return_value = [
+        dataclasses.replace(MOCK_DEVICE_HOLIDAY, hvac_state=hvac_state)
+    ]
     mock_config_entry.add_to_hass(hass)
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
 
     state = hass.states.get(_get_climate_entity_id(hass))
-    assert state.attributes.get("hvac_action") is None
+    assert state.attributes.get("hvac_action") == hvac_action
+
+
+@pytest.mark.parametrize(
+    ("preset_mode", "holiday_mode", "hvac_mode"),
+    [
+        # A WiFi Box reports mode 7 in every holiday, a TFT in a Sunday holiday
+        (7, 8, HVACMode.AUTO),
+        (7, 2, HVACMode.AUTO),
+        (PRESET_MODE_MANUAL, 2, HVACMode.AUTO),
+        (7, 1, HVACMode.OFF),
+        (PRESET_MODE_OFF, 1, HVACMode.OFF),
+    ],
+)
+async def test_climate_hvac_mode_during_holiday(  # noqa: PLR0913, PLR0917
+    hass, mock_config_entry, mock_client, preset_mode, holiday_mode, hvac_mode
+):
+    """A holiday shows auto, or off if it turns the heating off."""
+    mock_client.get_devices.return_value = [
+        dataclasses.replace(
+            MOCK_DEVICE_HOLIDAY, preset_mode=preset_mode, holiday_mode=holiday_mode
+        )
+    ]
+    mock_config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    state = hass.states.get(_get_climate_entity_id(hass))
+    assert state.state == hvac_mode
+    assert state.attributes["hvac_modes"] == [hvac_mode]
+
+
+async def test_climate_hvac_action_off_without_heating_state(
+    hass, mock_config_entry, mock_client
+):
+    """The off mode reports off even when no heating state is reported."""
+    mock_client.get_devices.return_value = [
+        dataclasses.replace(MOCK_DEVICE, preset_mode=PRESET_MODE_OFF, hvac_state=None)
+    ]
+    mock_config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    state = hass.states.get(_get_climate_entity_id(hass))
+    assert state.attributes.get("hvac_action") == HVACAction.OFF
 
 
 # Sp of 21.0 shows that Defrost and Boost use their own setpoints (df, bo).
@@ -191,7 +246,7 @@ async def test_manual_range_follows_device(hass, mock_config_entry, mock_client)
 @pytest.mark.parametrize(
     ("device_mode", "preset", "temperature"),
     [
-        (PRESET_MODE_DEFROST, "away", 8.0),
+        (PRESET_MODE_DEFROST, "defrost", 8.0),
         (PRESET_MODE_BOOST, "boost", 23.0),
     ],
 )
@@ -278,12 +333,12 @@ async def test_switch_to_away_shows_defrost_setpoint_at_once(
     await hass.services.async_call(
         "climate",
         "set_preset_mode",
-        {"entity_id": entity_id, "preset_mode": "away"},
+        {"entity_id": entity_id, "preset_mode": "defrost"},
         blocking=True,
     )
 
     state = hass.states.get(entity_id)
-    assert state.attributes["preset_mode"] == "away"
+    assert state.attributes["preset_mode"] == "defrost"
     assert float(state.attributes["temperature"]) == pytest.approx(7.0)
 
 
@@ -298,6 +353,98 @@ async def test_climate_no_target_when_off(hass, mock_config_entry, mock_client):
 
     state = hass.states.get(_get_climate_entity_id(hass))
     assert state.attributes.get("temperature") is None
+
+
+async def _setup_off(hass, mock_config_entry, mock_client):
+    mock_client.get_devices.return_value = [
+        dataclasses.replace(MOCK_DEVICE, preset_mode=PRESET_MODE_OFF)
+    ]
+    mock_config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    return _get_climate_entity_id(hass)
+
+
+async def test_set_temperature_with_heat_mode_when_off(
+    hass, mock_config_entry, mock_client
+):
+    """An off thermostat accepts a target together with the heat mode."""
+    entity_id = await _setup_off(hass, mock_config_entry, mock_client)
+
+    await hass.services.async_call(
+        "climate",
+        "set_temperature",
+        {"entity_id": entity_id, ATTR_TEMPERATURE: 21.5, "hvac_mode": HVACMode.HEAT},
+        blocking=True,
+    )
+
+    mock_client.set_setpoint.assert_called_once_with(
+        MOCK_DEVICE_ID, PRESET_MODE_MANUAL, 21.5
+    )
+    mock_client.set_preset_mode.assert_not_called()
+    state = hass.states.get(entity_id)
+    assert state.state == HVACMode.HEAT
+    assert float(state.attributes["temperature"]) == pytest.approx(21.5)
+
+
+async def test_set_temperature_alone_when_off_raises(
+    hass, mock_config_entry, mock_client
+):
+    """A target alone doesn't turn on an off thermostat."""
+    entity_id = await _setup_off(hass, mock_config_entry, mock_client)
+
+    with pytest.raises(ServiceValidationError) as exc_info:
+        await hass.services.async_call(
+            "climate",
+            "set_temperature",
+            {"entity_id": entity_id, ATTR_TEMPERATURE: 21.5},
+            blocking=True,
+        )
+
+    assert exc_info.value.translation_key == "no_target_mode"
+    mock_client.set_setpoint.assert_not_called()
+
+
+async def test_set_temperature_with_auto_mode(hass, setup_integration, mock_client):
+    """A target with another HVAC mode sets the manual target, then that mode."""
+    entity_id = _get_climate_entity_id(hass)
+
+    await hass.services.async_call(
+        "climate",
+        "set_temperature",
+        {"entity_id": entity_id, ATTR_TEMPERATURE: 21.5, "hvac_mode": HVACMode.AUTO},
+        blocking=True,
+    )
+
+    mock_client.set_setpoint.assert_called_once_with(
+        MOCK_DEVICE_ID, PRESET_MODE_MANUAL, 21.5
+    )
+    mock_client.set_preset_mode.assert_called_once_with(
+        MOCK_DEVICE_ID, PRESET_MODE_PROGRAM
+    )
+    assert hass.states.get(entity_id).state == HVACMode.AUTO
+
+
+async def test_set_temperature_with_unsupported_hvac_mode(
+    hass, setup_integration, mock_client
+):
+    """An unsupported HVAC mode is rejected before any command is sent."""
+    entity_id = _get_climate_entity_id(hass)
+
+    with pytest.raises(ServiceValidationError) as exc_info:
+        await hass.services.async_call(
+            "climate",
+            "set_temperature",
+            {
+                "entity_id": entity_id,
+                ATTR_TEMPERATURE: 21.5,
+                "hvac_mode": HVACMode.COOL,
+            },
+            blocking=True,
+        )
+
+    assert exc_info.value.translation_key == "unsupported_hvac_mode"
+    mock_client.set_setpoint.assert_not_called()
 
 
 async def test_set_temperature_in_program_switches_to_manual(
@@ -387,6 +534,41 @@ async def test_set_temperature_non_step_aligned_raises(
         )
 
     mock_client.set_setpoint.assert_not_called()
+
+
+async def test_set_temperature_fahrenheit_rounds_to_step(
+    hass, setup_integration, mock_client
+):
+    """Round a target converted from °F to the 0.5 °C step instead of rejecting it."""
+    entity_id = _get_climate_entity_id(hass)
+    hass.config.units = US_CUSTOMARY_SYSTEM
+
+    await hass.services.async_call(
+        "climate",
+        "set_temperature",
+        {"entity_id": entity_id, ATTR_TEMPERATURE: 72},
+        blocking=True,
+    )
+
+    assert mock_client.set_setpoint.call_args.args[2] == 22.0
+
+
+async def test_fahrenheit_target_step(hass, setup_integration, mock_client):
+    """Step whole °F, so one step down reaches a new 0.5 °C target."""
+    entity_id = _get_climate_entity_id(hass)
+    assert hass.states.get(entity_id).attributes[ATTR_TARGET_TEMP_STEP] == 0.5
+    hass.config.units = US_CUSTOMARY_SYSTEM
+
+    # 20.5 °C shows as 69 °F; 0.5 °F down would round back to 20.5 °C
+    for target_f, expected_c in ((69, 20.5), (68, 20.0)):
+        await hass.services.async_call(
+            "climate",
+            "set_temperature",
+            {"entity_id": entity_id, ATTR_TEMPERATURE: target_f},
+            blocking=True,
+        )
+        assert mock_client.set_setpoint.call_args.args[2] == expected_c
+    assert hass.states.get(entity_id).attributes[ATTR_TARGET_TEMP_STEP] == 1
 
 
 async def test_set_temperature_calls_api(hass, setup_integration, mock_client):
@@ -489,7 +671,7 @@ async def test_set_preset_mode(hass, setup_integration, mock_client):
     await hass.services.async_call(
         "climate",
         "set_preset_mode",
-        {"entity_id": entity_id, "preset_mode": "home"},
+        {"entity_id": entity_id, "preset_mode": "program"},
         blocking=True,
     )
 
@@ -570,7 +752,7 @@ async def test_set_preset_mode_holiday_locked(hass, mock_config_entry, mock_clie
         ),
         (
             "set_preset_mode",
-            {"preset_mode": "away"},
+            {"preset_mode": "defrost"},
             "set_preset_mode",
             "api_error_set_preset_mode",
         ),

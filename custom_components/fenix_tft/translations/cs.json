@@ -61,8 +61,8 @@
         "state_attributes": {
           "preset_mode": {
             "state": {
-              "home": "Program",
-              "away": "Ochrana proti zamrznutí",
+              "program": "Program",
+              "defrost": "Ochrana proti zamrznutí",
               "boost": "Časovač"
             }
           }
@@ -79,9 +79,6 @@
       "target_temperature": {
         "name": "Cílová teplota"
       },
-      "temperature_difference": {
-        "name": "Rozdíl teplot"
-      },
       "hvac_state": {
         "name": "Stav topení"
       },
@@ -95,9 +92,6 @@
           "boost": "Časovač",
           "manual": "Manuální"
         }
-      },
-      "floor_air_difference": {
-        "name": "Rozdíl podlaha-vzduch"
       },
       "connectivity_status": {
         "name": "Připojení"
@@ -219,6 +213,12 @@
     },
     "temperature_step_invalid": {
       "message": "Temperature {temp}°C is not aligned to the {step}°C step size."
+    },
+    "no_target_mode": {
+      "message": "Termostat je vypnutý nebo v režimu bez cílové teploty. Nastavte režim spolu s teplotou nebo termostat nejprve zapněte."
+    },
+    "unsupported_hvac_mode": {
+      "message": "Režim {hvac_mode} není podporován."
     },
     "api_error_set_temperature": {
       "message": "Nepodařilo se nastavit cílovou teplotu. Zkontrolujte připojení a zkuste to znovu."
