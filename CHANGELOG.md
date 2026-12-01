@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.10.1] - 2026-12-01
+
 ### Fixed
 
 - The daily energy sensor counted the last hour of the previous day (23:00–24:00) as today's first energy on TFT thermostats. It now counts each hourly bucket for the day of the hour it covers. Today's total can be lower than before by that one hour ([#177](https://github.com/baracudaz/fenix_tft/pull/177) review).
