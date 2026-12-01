@@ -286,11 +286,13 @@ hour it covers, the WiFi Box with the start. Two sources are available:
   `fenix_tft:energy_<room id>`, recommended): each bucket is booked in the hour it
   covers, so the Energy Dashboard matches a grid meter hour by hour. The last
   hours fill in as their buckets arrive, including after midnight. There is one
-  statistic per room, even if the room has several thermostats.
-- `*_daily_energy_consumption`: today's buckets, restarts at midnight. It shows
-  energy about two hours late and misses buckets of the last evening hours that are
-  published after midnight. If a room has several thermostats, each one reports the
-  room's energy.
+  statistic per room, even if the room has several thermostats. In the statistic
+  ID the room ID is lower-case with underscores instead of hyphens, for example
+  `fenix_tft:energy_1a2b3c4d_5e6f_7a8b_9c0d_1e2f3a4b5c6d`.
+- `*_daily_energy_consumption`: the energy used since midnight, restarts at
+  midnight. It shows energy about two hours late and misses the last evening hours,
+  whose buckets are published after midnight. If a room has several thermostats,
+  each one reports the room's energy.
 
 Add only one source per room to the Energy Dashboard. Don't combine the hourly
 statistic with a "(History)" statistic from `import_historical_statistics` for the

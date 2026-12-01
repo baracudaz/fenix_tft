@@ -127,8 +127,15 @@ def _predict_hvac_action(
     return HVAC_ACTION_IDLE
 
 
-def _sum_today(buckets: list[EnergyMetric] | None) -> float | None:
-    """Return the energy (Wh) of the buckets stamped since local midnight."""
+def _sum_today(
+    buckets: list[EnergyMetric] | None, bucket_offset: timedelta
+) -> float | None:
+    """
+    Return the energy (Wh) used since local midnight.
+
+    A bucket counts for the day of the hour it covers (its stamp minus
+    bucket_offset), not for the day of its stamp.
+    """
     if buckets is None:
         return None
     midnight = dt_util.start_of_local_day()
@@ -136,7 +143,7 @@ def _sum_today(buckets: list[EnergyMetric] | None) -> float | None:
         (
             bucket.processed_value
             for bucket in buckets
-            if bucket.start is not None and bucket.start >= midnight
+            if bucket.start is not None and bucket.start - bucket_offset >= midnight
         ),
         0.0,
     )
@@ -176,8 +183,11 @@ class FenixTFTCoordinator(DataUpdateCoordinator[FenixTFTData]):
         self._optimistic_updates: dict[str, tuple[int, int, float]] = {}
         self._consecutive_failures: int = 0
         self._unavailable_logged: bool = False
-        # Energy buckets per room last written as statistics
-        self._imported_energy: dict[str, tuple[tuple[Any, float], ...]] = {}
+        # Per room, what was last written as statistics: name, bucket offset
+        # and the buckets
+        self._imported_energy: dict[
+            str, tuple[str, timedelta, tuple[tuple[Any, float], ...]]
+        ] = {}
 
     async def _async_update_data(self) -> FenixTFTData:
         """Fetch data from the FENIX cloud."""
@@ -245,8 +255,11 @@ class FenixTFTCoordinator(DataUpdateCoordinator[FenixTFTData]):
         return FenixTFTData(
             devices={device.id: device for device in devices},
             daily_energy={
-                device.id: _sum_today(
-                    room_energy[device.room_id].buckets
+                device.id: (
+                    _sum_today(
+                        room_energy[device.room_id].buckets,
+                        room_energy[device.room_id].bucket_offset,
+                    )
                     if device.room_id in room_energy
                     else None
                 )
@@ -300,8 +313,14 @@ class FenixTFTCoordinator(DataUpdateCoordinator[FenixTFTData]):
         for room_id, room in data.room_energy.items():
             if not room.buckets:
                 continue
-            fingerprint = tuple(
-                (bucket.start, bucket.processed_value) for bucket in room.buckets
+            # Name and offset are part of what is written, so a renamed room or
+            # a changed offset rewrites the statistic too.
+            fingerprint = (
+                room.name,
+                room.bucket_offset,
+                tuple(
+                    (bucket.start, bucket.processed_value) for bucket in room.buckets
+                ),
             )
             if self._imported_energy.get(room_id) == fingerprint:
                 continue

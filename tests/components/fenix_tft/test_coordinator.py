@@ -407,7 +407,7 @@ async def test_coordinator_fetches_each_room_once(
 
 
 async def test_coordinator_daily_energy_only_counts_today(coordinator, mock_client):
-    """Test buckets stamped before local midnight are not part of today's total."""
+    """Test a TFT bucket counts for the day of the hour it covers (stamp - 1 h)."""
     midnight = dt_util.start_of_local_day()
     mock_client.get_room_energy.side_effect = None
     mock_client.get_room_energy.return_value = [
@@ -418,7 +418,8 @@ async def test_coordinator_daily_energy_only_counts_today(coordinator, mock_clie
 
     data = await coordinator._async_update_data()
 
-    assert data.daily_energy[MOCK_DEVICE_ID] == pytest.approx(1300.0)
+    # The bucket stamped at midnight covers yesterday's last hour
+    assert data.daily_energy[MOCK_DEVICE_ID] == pytest.approx(300.0)
     assert len(data.room_energy[MOCK_ROOM_ID].buckets) == 3
 
 
@@ -454,6 +455,24 @@ async def test_coordinator_imports_energy_only_when_changed(
     await coordinator._async_update_data()
 
     assert mock_import_recent_energy.await_count == 2
+    buckets = mock_import_recent_energy.call_args.args[3]
+    assert [bucket.processed_value for bucket in buckets] == [120.0, 80.5, 50.0]
+
+
+async def test_coordinator_reimports_energy_when_room_is_renamed(
+    coordinator, mock_client, mock_import_recent_energy
+):
+    """Test a renamed room rewrites the statistic although the buckets are the same."""
+    await coordinator._async_update_data()
+    renamed = dataclasses.replace(
+        MOCK_INSTALLATION,
+        rooms=(dataclasses.replace(MOCK_INSTALLATION.rooms[0], name="Lounge"),),
+    )
+    mock_client.get_installations.return_value = [renamed]
+    await coordinator._async_update_data()
+
+    assert mock_import_recent_energy.await_count == 2
+    assert mock_import_recent_energy.call_args.args[2] == "Home Lounge"
 
 
 async def test_coordinator_skips_energy_import_without_buckets(
@@ -522,3 +541,23 @@ async def test_coordinator_wifi_box_room_has_no_bucket_offset(
 
     assert data.room_energy[MOCK_ROOM_ID].bucket_offset == timedelta(0)
     assert mock_import_recent_energy.call_args.args[4] == timedelta(0)
+
+
+async def test_coordinator_wifi_box_daily_energy_counts_midnight_bucket(
+    coordinator, mock_client
+):
+    """A WiFi Box bucket stamped at midnight covers today's first hour."""
+    midnight = dt_util.start_of_local_day()
+    mock_client.get_devices.return_value = [
+        dataclasses.replace(MOCK_DEVICE, model="P08681")
+    ]
+    mock_client.get_room_energy.side_effect = None
+    mock_client.get_room_energy.return_value = [
+        energy_bucket(midnight - timedelta(hours=1), 550.0),
+        energy_bucket(midnight, 1000.0),
+        energy_bucket(midnight + timedelta(hours=1), 300.0),
+    ]
+
+    data = await coordinator._async_update_data()
+
+    assert data.daily_energy[MOCK_DEVICE_ID] == pytest.approx(1300.0)
