@@ -121,6 +121,32 @@ async def test_ignores_last_row_inside_window(hass, recorder):
     assert rows == [(_utc(21), 100.0, 100.0)]
 
 
+async def test_continues_older_sum_when_last_row_is_inside_window(hass, recorder):
+    """With the last row inside the window, the newest older row is the base."""
+    inside = _utc(21).timestamp()
+    with (
+        patch.object(
+            statistics,
+            "get_last_statistics",
+            return_value={STATISTIC_ID: [{"start": inside, "sum": 4000.0}]},
+        ),
+        patch.object(
+            statistics,
+            "statistics_during_period",
+            side_effect=[{}, {STATISTIC_ID: [{"sum": 1000.0}, {"sum": 2500.0}]}],
+        ) as during,
+    ):
+        await async_import_recent_energy(
+            hass, MOCK_ROOM_ID, "Room", [energy_bucket(_utc(22), 100.0)]
+        )
+
+    _, rows = _written(recorder)
+    assert rows == [(_utc(21), 100.0, 2600.0)]
+    # Second look-up: everything before the first rewritten hour, by month
+    assert during.call_args.args[2] == _utc(21)
+    assert during.call_args.args[4] == "month"
+
+
 async def test_skips_incomplete_and_undated_buckets(hass, recorder):
     """Hours not over yet, undated buckets and negative values are not written."""
     written = await async_import_recent_energy(

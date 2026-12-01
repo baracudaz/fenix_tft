@@ -271,13 +271,29 @@ def _sum_before(hass: HomeAssistant, statistic_id: str, start: datetime) -> floa
     ).get(statistic_id)
     if not rows:
         # Nothing in the look-back window: continue from the last row if it is
-        # older (e.g. Home Assistant was off for a while), otherwise start at 0.
+        # older (e.g. Home Assistant was off for a while).
         last = get_last_statistics(
             hass, 1, statistic_id, convert_units=True, types={"sum"}
         ).get(statistic_id)
-        if not last or last[0]["start"] >= start.timestamp():
+        if not last:
             return 0.0
-        rows = last
+        if last[0]["start"] < start.timestamp():
+            rows = last
+        else:
+            # The last row lies in the hours being rewritten (a late bucket
+            # moved the window's start back past a long gap): take the newest
+            # row before them, however old. Monthly rows keep this cheap.
+            rows = statistics_during_period(
+                hass,
+                dt_util.utc_from_timestamp(0),
+                start,
+                {statistic_id},
+                "month",
+                None,
+                {"sum"},
+            ).get(statistic_id)
+            if not rows:
+                return 0.0
     return float(rows[-1].get("sum") or 0.0)
 
 

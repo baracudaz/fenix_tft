@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The daily energy sensor counted the last hour of the previous day (23:00–24:00) as today's first energy on TFT thermostats. It now counts each hourly bucket for the day of the hour it covers. Today's total can be lower than before by that one hour ([#177](https://github.com/baracudaz/fenix_tft/pull/177) review).
+- The hourly energy statistic could restart its running total from zero when Home Assistant had been off for more than a week and a late bucket arrived for the first hour being rewritten.
+- A renamed room now updates the name of its hourly energy statistic at once, not with the next new bucket.
+
+### Changed
+
+- README: the statistic ID of the hourly energy statistic uses the room ID in lower case with underscores.
+
 ---
 
 ## [1.10.0] - 2026-12-01
