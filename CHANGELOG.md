@@ -9,13 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.10.0] - 2026-12-01
+
+To see energy in the hour it was used, add the new "<installation> <room> energy (hourly)" statistic to the Energy Dashboard in place of the daily energy sensor (see "Energy in the Energy Dashboard" in the README).
+
 ### Added
 
 - Hourly energy statistic per room, "<installation> <room> energy (hourly)" (`fenix_tft:energy_<room id>`), for the Energy Dashboard. Each hour's energy is booked in the hour it was used, so it lines up with a grid meter. Hours that the cloud publishes late, including after midnight, are filled in when they arrive ([#154](https://github.com/baracudaz/fenix_tft/issues/154), [#177](https://github.com/baracudaz/fenix_tft/pull/177)).
 
 ### Fixed
 
-- The historical import (`import_historical_statistics`) books hourly data in the hour it covers. Before, TFT energy landed one hour late.
+- The historical import (`import_historical_statistics`) books hourly data in the hour it covers and no longer misses the last hour of its range. Before, TFT energy landed one hour late.
 - TFT thermostats stamp an hourly bucket with the end of its hour, the WiFi Box with the start; both are booked correctly.
 
 ### Changed
