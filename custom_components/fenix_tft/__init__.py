@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import logging
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, TypedDict
@@ -48,6 +49,7 @@ from .const import (
     ATTR_MODE,
     ATTR_START_DATE,
     DOMAIN,
+    ENERGY_BUCKET_OFFSET,
     HOLIDAY_PROPAGATION_DELAY,
     PLATFORMS,
     SERVICE_CANCEL_HOLIDAY_SCHEDULE,
@@ -56,6 +58,7 @@ from .const import (
     VALID_HOLIDAY_MODES,
 )
 from .coordinator import FenixTFTCoordinator
+from .helpers import energy_bucket_offset
 from .statistics import (
     convert_energy_api_data_to_statistics,
     create_energy_statistic_metadata,
@@ -479,6 +482,8 @@ async def _import_full_history_statistics(  # noqa: PLR0913, PLR0917
     device_name: str,
     end_date: dt_util.dt.datetime,
     first_stat_time: dt_util.dt.datetime | None,
+    *,
+    bucket_offset: dt_util.dt.timedelta = ENERGY_BUCKET_OFFSET,
 ) -> HistoricalImportSummary:
     """Import all available older history in yearly batches."""
     summary = HistoricalImportSummary()
@@ -501,6 +506,7 @@ async def _import_full_history_statistics(  # noqa: PLR0913, PLR0917
             batch_days,
             device_name,
             aggregation_reference_end_date=end_date,
+            bucket_offset=bucket_offset,
         )
 
         if all_energy_data:
@@ -541,6 +547,8 @@ async def _import_fixed_range_statistics(  # noqa: PLR0913, PLR0917
     end_date: dt_util.dt.datetime,
     days_to_import: int,
     first_stat_time: dt_util.dt.datetime | None,
+    *,
+    bucket_offset: dt_util.dt.timedelta = ENERGY_BUCKET_OFFSET,
 ) -> HistoricalImportSummary:
     """Import one bounded historical range before the current horizon."""
     summary = HistoricalImportSummary()
@@ -553,6 +561,7 @@ async def _import_fixed_range_statistics(  # noqa: PLR0913, PLR0917
         end_date,
         days_to_import,
         device_name,
+        bucket_offset=bucket_offset,
     )
 
     if not all_energy_data:
@@ -628,6 +637,29 @@ def _determine_aggregation_period(
     return period, chunk_days
 
 
+def _shift_hourly_buckets(
+    buckets: list[EnergyMetric],
+    chunk_start: dt_util.dt.datetime,
+    bucket_offset: dt_util.dt.timedelta,
+) -> list[EnergyMetric]:
+    """
+    Move hourly buckets to the hour they cover.
+
+    TFT thermostats stamp an hourly bucket with the end of its hour (see
+    energy_bucket_offset). Buckets that then fall before the chunk belong to
+    the previous chunk and are dropped.
+    """
+    shifted = []
+    for bucket in buckets:
+        if bucket.start is None:
+            shifted.append(bucket)
+            continue
+        start = bucket.start - bucket_offset
+        if start >= chunk_start:
+            shifted.append(dataclasses.replace(bucket, start=start))
+    return shifted
+
+
 async def _fetch_historical_energy_data(  # noqa: PLR0913, PLR0917
     client: FenixControlClient,
     installation_id: str,
@@ -637,6 +669,8 @@ async def _fetch_historical_energy_data(  # noqa: PLR0913, PLR0917
     days_back: int,
     device_name: str,
     aggregation_reference_end_date: dt_util.dt.datetime | None = None,
+    *,
+    bucket_offset: dt_util.dt.timedelta = ENERGY_BUCKET_OFFSET,
 ) -> list[EnergyMetric]:
     """
     Fetch historical energy data with dynamic aggregation.
@@ -656,6 +690,8 @@ async def _fetch_historical_energy_data(  # noqa: PLR0913, PLR0917
         device_name: Device name for logging
         aggregation_reference_end_date: Horizon to measure data age from when
             choosing Hour/Day/Month/Year aggregation. Defaults to ``end_date``.
+        bucket_offset: Stamp of an hourly bucket minus the start of the hour it
+            covers (see ``energy_bucket_offset``).
 
     Returns:
         List of all fetched energy data points
@@ -704,14 +740,24 @@ async def _fetch_historical_energy_data(  # noqa: PLR0913, PLR0917
             chunk_days,
         )
 
+        # TFT hourly buckets are stamped with the end of their hour, and the
+        # cloud leaves out the bucket stamped at the query's end: query
+        # bucket_offset later to get the buckets covering the chunk.
+        query_offset = (
+            bucket_offset if period == EnergyPeriod.HOUR else dt_util.dt.timedelta(0)
+        )
         try:
             energy_data = await client.get_room_energy(
                 installation_id,
                 room_id,
-                chunk_start,
-                chunk_end,
+                chunk_start + query_offset,
+                chunk_end + query_offset,
                 period,
             )
+            if period == EnergyPeriod.HOUR:
+                energy_data = _shift_hourly_buckets(
+                    energy_data, chunk_start, bucket_offset
+                )
             if energy_data:
                 all_energy_data.extend(energy_data)
                 _LOGGER.debug(
@@ -957,6 +1003,12 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:  # noqa: ARG00
         )
 
         client = config_entry.runtime_data["client"]
+        coordinator = config_entry.runtime_data["coordinator"]
+        bucket_offset = energy_bucket_offset(
+            device.model
+            for device in coordinator.data.devices.values()
+            if (device.installation_id, device.room_id) == (installation_id, room_id)
+        )
 
         try:
             # Get entity friendly name from state which includes device name
@@ -982,6 +1034,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:  # noqa: ARG00
                     device_name,
                     plan.end_date,
                     first_stat_time,
+                    bucket_offset=bucket_offset,
                 )
             else:
                 start_date, end_date, days_to_import = plan.fixed_range()
@@ -998,6 +1051,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:  # noqa: ARG00
                     end_date,
                     days_to_import,
                     first_stat_time,
+                    bucket_offset=bucket_offset,
                 )
 
             # Success notification
