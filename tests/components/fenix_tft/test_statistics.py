@@ -143,6 +143,7 @@ async def test_continues_older_sum_when_last_row_is_inside_window(hass, recorder
     _, rows = _written(recorder)
     assert rows == [(_utc(21), 100.0, 2600.0)]
     # Second look-up: everything before the first rewritten hour, by month
+    assert during.call_args.args[1] == datetime.fromtimestamp(0, UTC)
     assert during.call_args.args[2] == _utc(21)
     assert during.call_args.args[4] == "month"
 

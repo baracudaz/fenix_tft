@@ -183,8 +183,11 @@ class FenixTFTCoordinator(DataUpdateCoordinator[FenixTFTData]):
         self._optimistic_updates: dict[str, tuple[int, int, float]] = {}
         self._consecutive_failures: int = 0
         self._unavailable_logged: bool = False
-        # Energy buckets per room last written as statistics
-        self._imported_energy: dict[str, tuple[tuple[Any, float], ...]] = {}
+        # Per room, what was last written as statistics: name, bucket offset
+        # and the buckets
+        self._imported_energy: dict[
+            str, tuple[str, timedelta, tuple[tuple[Any, float], ...]]
+        ] = {}
 
     async def _async_update_data(self) -> FenixTFTData:
         """Fetch data from the FENIX cloud."""
