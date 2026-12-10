@@ -15,8 +15,8 @@ Pull requests are the best way to propose changes to the codebase.
 
 1. Fork the repo and create your branch from `main`.
 2. If you've changed something, update the documentation.
-3. Make sure your code lints (using `make lint`).
-4. Test your contribution.
+3. Make sure your code lints (`make lint`) and the tests pass (`make test`).
+4. Test your contribution on a real thermostat if you can.
 5. Issue that pull request!
 
 ## Any contributions you make will be under the MIT Software License
@@ -42,24 +42,55 @@ Report a bug by [opening a new issue](../../issues/new/choose); it's that easy!
 
 People *love* thorough bug reports. I'm not even kidding.
 
-## Use a Consistent Coding Style
+## Coding style
 
-Use [black](https://github.com/ambv/black) to make sure the code follows the style.
+The code is formatted and linted with [Ruff](https://docs.astral.sh/ruff/). Run `make lint` before you commit.
 
-## Test your code modification
+## Development
 
-This custom component is based on [integration_blueprint template](https://github.com/ludeeus/integration_blueprint).
+### Prerequisites
 
-It comes with development environment in a container, easy to launch
-if you use Visual Studio Code. With this container you will have a stand alone
-Home Assistant instance running and already configured with the included
-[`configuration.yaml`](./config/configuration.yaml)
-file.
+- Python 3.14+
+- Docker + Docker Compose (optional, for running Home Assistant in a container instead of a local `.venv`)
 
-Outside of VS Code, `make install` sets up a local `.venv` and `make develop`
-starts the same Home Assistant instance from it; `make docker-up` runs Home
-Assistant in Docker via `docker-compose.yml` instead. See the
-[README](./README.md#development) for details.
+### Quick start
+
+```bash
+make install  # Create .venv and install all dependencies
+make develop  # Start Home Assistant dev server (opens browser automatically)
+```
+
+Alternatively, run Home Assistant in Docker via `docker-compose.yml`:
+
+```bash
+make docker-up    # Start Home Assistant, opens http://localhost:8123, then follows logs
+make docker-down  # Stop and remove the container
+```
+
+The repository also has a dev container (`.devcontainer.json`) for Visual Studio Code, which starts a stand-alone Home Assistant with the included [`configuration.yaml`](./config/configuration.yaml).
+
+### Common tasks
+
+| Command | Description |
+| --------- | ------------- |
+| `make install` | Create `.venv` and install all dependencies (incl. test extras) |
+| `make develop` | Start HA dev server from `.venv`, opens `http://localhost:8123` |
+| `make docker-up` | Start Home Assistant in Docker via `docker-compose.yml`, opens browser, follows logs |
+| `make docker-down` | Stop and remove the Docker container |
+| `make docker-logs` | Re-attach to follow Home Assistant container logs |
+| `make docker-restart` | Restart the container, then follow recent logs |
+| `make lint` | Format and lint code with Ruff |
+| `make test` | Run all tests |
+| `make translations` | Check translation files against `translations/en.json` |
+| `make clean` | Remove cache files and build artifacts |
+
+### Translations
+
+This integration follows the Home Assistant custom integration translation model.
+
+- `custom_components/fenix_tft/translations/en.json` is the English source used by Home Assistant at runtime
+- Additional locale files in `custom_components/fenix_tft/translations/` should stay aligned with `en.json`
+- `make translations` runs the repository check script and reports missing or extra translation keys
 
 ## License
 

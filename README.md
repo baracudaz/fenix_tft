@@ -41,54 +41,6 @@ The thermostat card in Home Assistant:
 - **API Resilience**: Automatic retry with exponential backoff for transient server errors
 - **Energy Import Deduplication**: Re-import aware historical import that backfills only missing older periods to prevent duplicate statistics and double-counting
 
-### 💡 Contributing
-
-Issues and pull requests are welcome: testing on your devices, translations, documentation and feature requests.
-
-## Development
-
-### Prerequisites
-
-- Python 3.14+
-- Docker + Docker Compose (optional, for running Home Assistant in a container instead of a local `.venv`)
-
-### Quick start
-
-```bash
-make install  # Create .venv and install all dependencies
-make develop  # Start Home Assistant dev server (opens browser automatically)
-```
-
-Alternatively, run Home Assistant in Docker via `docker-compose.yml`:
-
-```bash
-make docker-up    # Start Home Assistant, opens http://localhost:8123, then follows logs
-make docker-down  # Stop and remove the container
-```
-
-### Common tasks
-
-| Command | Description |
-| --------- | ------------- |
-| `make install` | Create `.venv` and install all dependencies (incl. test extras) |
-| `make develop` | Start HA dev server from `.venv`, opens `http://localhost:8123` |
-| `make docker-up` | Start Home Assistant in Docker via `docker-compose.yml`, opens browser, follows logs |
-| `make docker-down` | Stop and remove the Docker container |
-| `make docker-logs` | Re-attach to follow Home Assistant container logs |
-| `make docker-restart` | Restart the container, then follow recent logs |
-| `make lint` | Format and lint code with Ruff |
-| `make test` | Run all tests |
-| `make translations` | Check translation files against `translations/en.json` |
-| `make clean` | Remove cache files and build artifacts |
-
-### Translations
-
-This integration follows the Home Assistant custom integration translation model.
-
-- `custom_components/fenix_tft/translations/en.json` is the English source used by Home Assistant at runtime
-- Additional locale files in `custom_components/fenix_tft/translations/` should stay aligned with `en.json`
-- `make translations` runs the repository check script and reports missing or extra translation keys
-
 ## Getting started
 
 ### Login credentials
@@ -332,6 +284,10 @@ These come from what the FENIX cloud reports, so the integration can't show or c
 - [FENIX TFT Wi-Fi thermostat product page](https://www.fenixgroup.cz/en/products/thermostat-fenix-tft-wifi)
 - [FENIX Control app on Apple App Store](https://apps.apple.com/ch/app/fenix-control/id1474206689?l=en-GB)
 - [FENIX Control app on Google Play](https://play.google.com/store/apps/details?id=com.Fenix.TftWifi.Mobile)
+
+## Contributing
+
+Issues and pull requests are welcome: testing on your devices, translations, documentation and feature requests. [CONTRIBUTING.md](CONTRIBUTING.md) describes how to set up a development environment, run the tests and send a pull request.
 
 ---
 

@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - README: the project status says where the repository is hosted and that the integration is installed from the Marketplace.
 - README: the integration is in the Marketplace catalog, so the instructions say to search for it instead of adding it from a link.
 - README: the introduction names the supported thermostats (TFT Wi-Fi, TFT Wi-Fi RF, WiFi Box) and says who develops and hosts the integration; the feature list mentions the hourly energy statistic and the Defrost and Boost presets; the HACS instructions for Home Assistant 2026.10 and older no longer add a custom repository.
+- The development instructions moved from the README to `CONTRIBUTING.md`, which now names Ruff instead of Black.
 
 ---
 
