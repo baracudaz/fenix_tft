@@ -97,18 +97,16 @@ To use this integration, you only need your **FENIX account email and password**
 
 #### Home Assistant 2026.11 and newer: Marketplace
 
-Since 2026.11, HACS is built into Home Assistant as the **Marketplace**, and HACS can no longer be installed on its own. This integration isn't in the Marketplace catalog, so add it from its link:
+Since 2026.11, HACS is built into Home Assistant as the **Marketplace**, and HACS can no longer be installed on its own. This integration is in the Marketplace catalog. The button opens it there:
 
 [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=baracudaz&repository=fenix_tft)
 
-Or add it by hand:
+Or find it by hand:
 
 1. Go to **Settings → Marketplace**. The first time, accept the warning about community content.
-2. Select **Add from link** in the upper right, enter `https://github.com/fenix-group-cz/fenix-control` as the **GitHub link** and select **Add**.
-3. Open **Fenix TFT WiFi Thermostat** in the list and install it.
+2. Search for **Fenix TFT WiFi Thermostat**.
+3. Open it in the list and install it.
 4. Set up the integration in the dialog that opens, with your **email** and **password**. If you close it, or the Marketplace asks you to restart first, add it later via **Settings → Devices & Services → Add Integration**.
-
-Adding and updating repositories from a link requires a GitHub connection, which the Marketplace asks for when needed.
 
 If you installed this integration with HACS before 2026.11, there's nothing to do: Home Assistant moves it into the Marketplace, where updates now show up.
 
