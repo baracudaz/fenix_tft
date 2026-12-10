@@ -53,7 +53,7 @@ To use this integration, you only need your **FENIX account email and password**
 
 Since 2026.11, HACS is built into Home Assistant as the **Marketplace**, and HACS can no longer be installed on its own. This integration is in the Marketplace catalog. The button opens it there:
 
-[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=baracudaz&repository=fenix_tft)
+[![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fenix-group-cz&repository=fenix-control)
 
 Or find it by hand:
 
@@ -70,7 +70,7 @@ Releases after 1.6.3 need Home Assistant 2026.11 or newer. On older versions, HA
 
 The integration is in the HACS catalog. The button opens it in HACS:
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=baracudaz&repository=fenix_tft&category=integration)
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=fenix-group-cz&repository=fenix-control&category=integration)
 
 Or find it by hand:
 
