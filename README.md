@@ -22,8 +22,8 @@ Here is the thermostat integration in action.
 
 ## Project status
 
-- **Developed in cooperation with FENIX**: Since October 2026, this integration has been developed in cooperation with [FENIX Trading s.r.o.](https://www.fenixgroup.cz/en/), the maker of the thermostats, which provides technical support, documentation and test devices.
-- **Coming to Home Assistant**: The same work brings the thermostats into Home Assistant itself as the **FENIX Control** integration ([home-assistant/core#187322](https://github.com/home-assistant/core/pull/187322), in review). This custom integration stays available and keeps the features that aren't in Home Assistant yet, such as holiday schedules and the historical energy import.
+- **Developed with FENIX**: Since October 2026, this integration has been developed in cooperation with [FENIX Trading s.r.o.](https://www.fenixgroup.cz/en/), the maker of the thermostats, which provides technical support, documentation and test devices. Since December 2026 the repository is hosted in the FENIX organization on GitHub.
+- **Home Assistant Marketplace**: The integration is installed from the Marketplace built into Home Assistant, see [Installation](#installation).
 - **Support**: Report problems in this repository's [issue tracker](https://github.com/fenix-group-cz/fenix-control/issues).
 
 ## Features
