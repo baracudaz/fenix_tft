@@ -6,13 +6,15 @@
 
 # FENIX TFT WiFi Home Assistant Integration
 
-This is a custom Home Assistant integration for the [FENIX TFT WiFi thermostat](https://www.fenixgroup.cz/en/products/thermostat-fenix-tft-wifi).
+Home Assistant integration for FENIX Wi-Fi thermostats: the [TFT Wi-Fi](https://www.fenixgroup.cz/en/products/thermostat-fenix-tft-wifi), the TFT Wi-Fi RF and the WiFi Box. It connects to the same FENIX cloud account as the FENIX Control app and is installed from the Home Assistant Marketplace.
+
+The integration is developed together with FENIX, the maker of the thermostats, and this repository is hosted in the FENIX organization on GitHub.
 
 **🏠 Smart Thermostat Control** **⚡ Energy Monitoring** **🌡️ Multi-Sensor Support** **📊 Energy Dashboard**
 
 ## Screenshots
 
-Here is the thermostat integration in action.
+The thermostat card in Home Assistant:
 
 <p float="left">
   <img src="artifacts/screenshots/thermostat-manual.png" width="32%" />
@@ -22,70 +24,22 @@ Here is the thermostat integration in action.
 
 ## Project status
 
-- **Developed with FENIX**: Since October 2026, this integration has been developed in cooperation with [FENIX Trading s.r.o.](https://www.fenixgroup.cz/en/), the maker of the thermostats, which provides technical support, documentation and test devices. Since December 2026 the repository is hosted in the FENIX organization on GitHub.
+- **Developed with FENIX**: The integration started as a community project. Since October 2026 it has been developed in cooperation with [FENIX Trading s.r.o.](https://www.fenixgroup.cz/en/), which provides technical support, documentation and test devices. In December 2026 the repository moved from `baracudaz/fenix_tft` to the FENIX organization on GitHub; the old address redirects, and existing installations keep receiving updates.
 - **Home Assistant Marketplace**: The integration is installed from the Marketplace built into Home Assistant, see [Installation](#installation).
-- **Support**: Report problems in this repository's [issue tracker](https://github.com/fenix-group-cz/fenix-control/issues).
+- **Support**: Report problems and ask for features in this repository's [issue tracker](https://github.com/fenix-group-cz/fenix-control/issues).
 
 ## Features
 
-- **Climate Control**: Temperature control (in the range each thermostat accepts, usually 5–35 °C; 0.5 °C steps), heating modes (Off/Manual/Program), real-time monitoring
-- **Energy Monitoring**: Daily consumption tracking with Home Assistant Energy Dashboard integration
+- **Climate Control**: Temperature control (in the range each thermostat accepts, usually 5–35 °C; 0.5 °C steps), heating modes (Off, Manual, Program) and the Defrost and Boost presets, heating state
+- **Energy Monitoring**: Hourly energy per room for the Home Assistant Energy Dashboard, and a daily consumption sensor
 - **Holiday Mode**: Set and cancel holiday schedules with automatic control locking during holidays
 - **Multi-Sensor Support**: Room/floor temperatures, target temperature, HVAC status, connectivity, energy, holiday state & end timestamp
-- **Multi-Device**: Supports multiple thermostats across different rooms
+- **Multi-Device**: All thermostats of your FENIX account, across rooms and installations
 - **Reconfigure**: Update credentials without removing and re-adding the integration
 - **Diagnostics**: Built-in diagnostics panel for troubleshooting (redacts sensitive data)
 - **Repair Issues**: Automatic repair notification after repeated cloud connectivity failures
 - **API Resilience**: Automatic retry with exponential backoff for transient server errors
 - **Energy Import Deduplication**: Re-import aware historical import that backfills only missing older periods to prevent duplicate statistics and double-counting
-
-### 💡 Contributing
-
-Help wanted with testing, translations, documentation, and feature requests!
-
-## Development
-
-### Prerequisites
-
-- Python 3.14+
-- Docker + Docker Compose (optional, for running Home Assistant in a container instead of a local `.venv`)
-
-### Quick start
-
-```bash
-make install  # Create .venv and install all dependencies
-make develop  # Start Home Assistant dev server (opens browser automatically)
-```
-
-Alternatively, run Home Assistant in Docker via `docker-compose.yml`:
-
-```bash
-make docker-up    # Start Home Assistant, opens http://localhost:8123, then follows logs
-make docker-down  # Stop and remove the container
-```
-
-### Common tasks
-
-| Command | Description |
-| --------- | ------------- |
-| `make install` | Create `.venv` and install all dependencies (incl. test extras) |
-| `make develop` | Start HA dev server from `.venv`, opens `http://localhost:8123` |
-| `make docker-up` | Start Home Assistant in Docker via `docker-compose.yml`, opens browser, follows logs |
-| `make docker-down` | Stop and remove the Docker container |
-| `make docker-logs` | Re-attach to follow Home Assistant container logs |
-| `make docker-restart` | Restart the container, then follow recent logs |
-| `make lint` | Format and lint code with Ruff |
-| `make test` | Run all tests |
-| `make translations` | Check translation files against `translations/en.json` |
-| `make clean` | Remove cache files and build artifacts |
-
-### Translations
-
-This integration follows the Home Assistant custom integration translation model.
-
-- `custom_components/fenix_tft/translations/en.json` is the English source used by Home Assistant at runtime
-- Additional locale files in `custom_components/fenix_tft/translations/` should stay aligned with `en.json`
-- `make translations` runs the repository check script and reports missing or extra translation keys
 
 ## Getting started
 
@@ -114,20 +68,18 @@ If you installed this integration with HACS before 2026.11, there's nothing to d
 
 Releases after 1.6.3 need Home Assistant 2026.11 or newer. On older versions, HACS can install up to 1.6.3.
 
-The quick-add button opens HACS with this repository pre-filled:
+The integration is in the HACS catalog. The button opens it in HACS:
 
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=baracudaz&repository=fenix_tft&category=integration)
 
-Or add it by hand:
+Or find it by hand:
 
 1. Open [HACS](https://www.hacs.xyz) in your Home Assistant instance.
-2. Click the three-dot menu **⋮** in the top right and select **Custom repositories**.
-3. Enter `https://github.com/fenix-group-cz/fenix-control` as the repository URL and select **Integration** as the category, then click **Add**.
-4. Search for **Fenix TFT** in HACS and install it.
-5. Restart Home Assistant.
-6. Add the integration via **Settings → Devices & Services → Add Integration** and provide your **email** and **password**.
+2. Search for **Fenix TFT** and install it.
+3. Restart Home Assistant.
+4. Add the integration via **Settings → Devices & Services → Add Integration** and provide your **email** and **password**.
 
-> **Note:** This is an integration, not an app (add-on). Add the repository in the **Marketplace** or **HACS**, not in the app or add-on store, which will show "not a valid add-on repository".
+> **Note:** This is an integration, not an app (add-on). Install it from the **Marketplace** or **HACS**. Adding this repository in the app or add-on store shows "not a valid add-on repository".
 
 #### Manual installation
 
@@ -329,10 +281,14 @@ These come from what the FENIX cloud reports, so the integration can't show or c
 
 ## Product information
 
-- [FENIX TFT WiFi Thermostat product page](https://www.fenixgroup.cz/en/products/thermostat-fenix-tft-wifi)
+- [FENIX TFT Wi-Fi thermostat product page](https://www.fenixgroup.cz/en/products/thermostat-fenix-tft-wifi)
 - [FENIX Control app on Apple App Store](https://apps.apple.com/ch/app/fenix-control/id1474206689?l=en-GB)
 - [FENIX Control app on Google Play](https://play.google.com/store/apps/details?id=com.Fenix.TftWifi.Mobile)
 
+## Contributing
+
+Issues and pull requests are welcome: testing on your devices, translations, documentation and feature requests. [CONTRIBUTING.md](CONTRIBUTING.md) describes how to set up a development environment, run the tests and send a pull request.
+
 ---
 
-Feel free to contribute, open issues, or share feedback as you explore and extend this integration!
+Maintained by [@baracudaz](https://github.com/baracudaz) in cooperation with FENIX.
