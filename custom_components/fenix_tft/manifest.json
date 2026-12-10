@@ -8,10 +8,10 @@
     "dependencies": [
         "recorder"
     ],
-    "documentation": "https://github.com/baracudaz/fenix_tft",
+    "documentation": "https://github.com/fenix-group-cz/fenix-control",
     "integration_type": "device",
     "iot_class": "cloud_polling",
-    "issue_tracker": "https://github.com/baracudaz/fenix_tft/issues",
+    "issue_tracker": "https://github.com/fenix-group-cz/fenix-control/issues",
     "loggers": [
         "pyfenixcontrol"
     ],

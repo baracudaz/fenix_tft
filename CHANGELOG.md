@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The repository moved to [fenix-group-cz/fenix-control](https://github.com/fenix-group-cz/fenix-control). Links in the README and the integration's documentation and issue tracker links point to the new address. The old address redirects, so existing installations keep receiving updates.
+- README: the project status says where the repository is hosted and that the integration is installed from the Marketplace.
+- README: the integration is in the Marketplace catalog, so the instructions say to search for it instead of adding it from a link.
+
 ---
 
 ## [1.10.1] - 2026-12-01

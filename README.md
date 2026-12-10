@@ -1,8 +1,8 @@
 ![Installations](https://img.shields.io/badge/dynamic/json?color=41BDF5&logo=home-assistant&label=Installations&cacheSeconds=15600&url=https://analytics.home-assistant.io/custom_integrations.json&query=$.fenix_tft.total)
-![GitHub release (latest SemVer including pre-releases)](https://img.shields.io/github/v/release/baracudaz/fenix_tft?include_prereleases)
-![Lint](https://img.shields.io/github/actions/workflow/status/baracudaz/fenix_tft/lint.yml?label=lint)
-![Validate](https://img.shields.io/github/actions/workflow/status/baracudaz/fenix_tft/validate.yml?label=validate)
-![CodeQL](https://img.shields.io/github/actions/workflow/status/baracudaz/fenix_tft/codeql.yml?label=codeql)
+![GitHub release (latest SemVer including pre-releases)](https://img.shields.io/github/v/release/fenix-group-cz/fenix-control?include_prereleases)
+![Lint](https://img.shields.io/github/actions/workflow/status/fenix-group-cz/fenix-control/lint.yml?label=lint)
+![Validate](https://img.shields.io/github/actions/workflow/status/fenix-group-cz/fenix-control/validate.yml?label=validate)
+![CodeQL](https://img.shields.io/github/actions/workflow/status/fenix-group-cz/fenix-control/codeql.yml?label=codeql)
 
 # FENIX TFT WiFi Home Assistant Integration
 
@@ -22,9 +22,9 @@ Here is the thermostat integration in action.
 
 ## Project status
 
-- **Developed in cooperation with FENIX**: Since October 2026, this integration has been developed in cooperation with [FENIX Trading s.r.o.](https://www.fenixgroup.cz/en/), the maker of the thermostats, which provides technical support, documentation and test devices.
-- **Coming to Home Assistant**: The same work brings the thermostats into Home Assistant itself as the **FENIX Control** integration ([home-assistant/core#187322](https://github.com/home-assistant/core/pull/187322), in review). This custom integration stays available and keeps the features that aren't in Home Assistant yet, such as holiday schedules and the historical energy import.
-- **Support**: Report problems in this repository's [issue tracker](https://github.com/baracudaz/fenix_tft/issues).
+- **Developed with FENIX**: Since October 2026, this integration has been developed in cooperation with [FENIX Trading s.r.o.](https://www.fenixgroup.cz/en/), the maker of the thermostats, which provides technical support, documentation and test devices. Since December 2026 the repository is hosted in the FENIX organization on GitHub.
+- **Home Assistant Marketplace**: The integration is installed from the Marketplace built into Home Assistant, see [Installation](#installation).
+- **Support**: Report problems in this repository's [issue tracker](https://github.com/fenix-group-cz/fenix-control/issues).
 
 ## Features
 
@@ -97,18 +97,16 @@ To use this integration, you only need your **FENIX account email and password**
 
 #### Home Assistant 2026.11 and newer: Marketplace
 
-Since 2026.11, HACS is built into Home Assistant as the **Marketplace**, and HACS can no longer be installed on its own. This integration isn't in the Marketplace catalog, so add it from its link:
+Since 2026.11, HACS is built into Home Assistant as the **Marketplace**, and HACS can no longer be installed on its own. This integration is in the Marketplace catalog. The button opens it there:
 
 [![Open your Home Assistant instance and open this repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=baracudaz&repository=fenix_tft)
 
-Or add it by hand:
+Or find it by hand:
 
 1. Go to **Settings → Marketplace**. The first time, accept the warning about community content.
-2. Select **Add from link** in the upper right, enter `https://github.com/baracudaz/fenix_tft` as the **GitHub link** and select **Add**.
-3. Open **Fenix TFT WiFi Thermostat** in the list and install it.
+2. Search for **Fenix TFT WiFi Thermostat**.
+3. Open it in the list and install it.
 4. Set up the integration in the dialog that opens, with your **email** and **password**. If you close it, or the Marketplace asks you to restart first, add it later via **Settings → Devices & Services → Add Integration**.
-
-Adding and updating repositories from a link requires a GitHub connection, which the Marketplace asks for when needed.
 
 If you installed this integration with HACS before 2026.11, there's nothing to do: Home Assistant moves it into the Marketplace, where updates now show up.
 
@@ -124,7 +122,7 @@ Or add it by hand:
 
 1. Open [HACS](https://www.hacs.xyz) in your Home Assistant instance.
 2. Click the three-dot menu **⋮** in the top right and select **Custom repositories**.
-3. Enter `https://github.com/baracudaz/fenix_tft` as the repository URL and select **Integration** as the category, then click **Add**.
+3. Enter `https://github.com/fenix-group-cz/fenix-control` as the repository URL and select **Integration** as the category, then click **Add**.
 4. Search for **Fenix TFT** in HACS and install it.
 5. Restart Home Assistant.
 6. Add the integration via **Settings → Devices & Services → Add Integration** and provide your **email** and **password**.
@@ -136,7 +134,7 @@ Or add it by hand:
 1. Clone this repository into your Home Assistant `custom_components` folder:
 
     ```bash
-    git clone https://github.com/baracudaz/fenix_tft.git custom_components/fenix_tft
+    git clone https://github.com/fenix-group-cz/fenix-control.git custom_components/fenix_tft
     ```
 
 2. Restart Home Assistant.
@@ -268,7 +266,7 @@ Each thermostat provides a set of sensors you can use in dashboards, automations
 | Sensor | Description |
 | -------- | ------------- |
 | `*_ambient_temperature` | Current room temperature (°C). |
-| `*_floor_temperature` | Floor probe temperature (°C). Only if the thermostat reports one; TFT Wi-Fi thermostats currently don't ([#183](https://github.com/baracudaz/fenix_tft/issues/183)). |
+| `*_floor_temperature` | Floor probe temperature (°C). Only if the thermostat reports one; TFT Wi-Fi thermostats currently don't ([#183](https://github.com/fenix-group-cz/fenix-control/issues/183)). |
 | `*_target_temperature` | Target temperature (°C). |
 | `*_hvac_state` | Heating state: `heating`, `idle`, `off`. |
 | `*_connectivity_status` | `connected` / `disconnected`. |
@@ -316,7 +314,7 @@ from your electricity meter:
   HDO switches it off together with the heating, and then nothing is counted.
   If the thermostat stays powered during blocking, it keeps counting while the
   room cools, so energy is reported for hours in which the heater got no
-  current ([#179](https://github.com/baracudaz/fenix_tft/issues/179)).
+  current ([#179](https://github.com/fenix-group-cz/fenix-control/issues/179)).
 
 The integration shows the energy as the cloud reports it and doesn't correct it.
 
@@ -324,7 +322,7 @@ The integration shows the energy as the cloud reports it and doesn't correct it.
 
 These come from what the FENIX cloud reports, so the integration can't show or change them:
 
-- **Floor temperature:** not reported for TFT Wi-Fi thermostats, even with a floor probe connected ([#183](https://github.com/baracudaz/fenix_tft/issues/183)).
+- **Floor temperature:** not reported for TFT Wi-Fi thermostats, even with a floor probe connected ([#183](https://github.com/fenix-group-cz/fenix-control/issues/183)).
 - **Open-window detection and the floor temperature limit** (warning triangle on the display) are not reported. When the thermostat stops heating because of an open window or the floor limit, it looks the same as a thermostat that has reached its target.
 - **Professional Mode** (touchscreen lock) is not reported. Commands from Home Assistant still work while it's on.
 - **Other settings made on the thermostat** (Boost duration, heater power) can't be changed from Home Assistant. The Defrost and Boost temperatures can: change the target while the thermostat is in Defrost or Boost.
