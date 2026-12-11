@@ -998,7 +998,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:  # noqa: ARG00
         async_create(
             hass,
             _build_historical_import_start_message(device_name, plan, first_stat_time),
-            title="Fenix TFT Historical Import",
+            title="FENIX Control Historical Import",
             notification_id=notification_id,
         )
 
@@ -1060,7 +1060,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:  # noqa: ARG00
                 _build_historical_import_success_message(
                     device_name, statistic_id, summary
                 ),
-                title="Fenix TFT Historical Import Complete",
+                title="FENIX Control Historical Import Complete",
                 notification_id=notification_id,
             )
 
@@ -1083,7 +1083,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:  # noqa: ARG00
                 f"Failed to import historical data for {device_name}: "
                 "authentication with the FENIX cloud failed. "
                 "Please reauthenticate the integration.",
-                title="Fenix TFT Historical Import Failed",
+                title="FENIX Control Historical Import Failed",
                 notification_id=notification_id,
             )
             config_entry.async_start_reauth(hass)
@@ -1103,7 +1103,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:  # noqa: ARG00
             async_create(
                 hass,
                 error_msg,
-                title="Fenix TFT Historical Import Failed",
+                title="FENIX Control Historical Import Failed",
                 notification_id=notification_id,
             )
             raise
@@ -1117,7 +1117,7 @@ async def async_setup(hass: HomeAssistant, config: dict) -> bool:  # noqa: ARG00
             async_create(
                 hass,
                 error_msg,
-                title="Fenix TFT Historical Import Failed",
+                title="FENIX Control Historical Import Failed",
                 notification_id=notification_id,
             )
             raise HomeAssistantError(error_msg) from err

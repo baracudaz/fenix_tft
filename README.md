@@ -4,7 +4,7 @@
 ![Validate](https://img.shields.io/github/actions/workflow/status/fenix-group-cz/fenix-control/validate.yml?label=validate)
 ![CodeQL](https://img.shields.io/github/actions/workflow/status/fenix-group-cz/fenix-control/codeql.yml?label=codeql)
 
-# FENIX TFT WiFi Home Assistant Integration
+# FENIX Control for Home Assistant
 
 Home Assistant integration for FENIX Wi-Fi thermostats: the [TFT Wi-Fi](https://www.fenixgroup.cz/en/products/thermostat-fenix-tft-wifi), the TFT Wi-Fi RF and the WiFi Box. It connects to the same FENIX cloud account as the FENIX Control app and is installed from the Home Assistant Marketplace.
 
@@ -58,7 +58,7 @@ Since 2026.11, HACS is built into Home Assistant as the **Marketplace**, and HAC
 Or find it by hand:
 
 1. Go to **Settings → Marketplace**. The first time, accept the warning about community content.
-2. Search for **Fenix TFT WiFi Thermostat**.
+2. Search for **FENIX Control**.
 3. Open it in the list and install it.
 4. Set up the integration in the dialog that opens, with your **email** and **password**. If you close it, or the Marketplace asks you to restart first, add it later via **Settings → Devices & Services → Add Integration**.
 
@@ -75,7 +75,7 @@ The integration is in the HACS catalog. The button opens it in HACS:
 Or find it by hand:
 
 1. Open [HACS](https://www.hacs.xyz) in your Home Assistant instance.
-2. Search for **Fenix TFT** and install it.
+2. Search for **FENIX Control** and install it.
 3. Restart Home Assistant.
 4. Add the integration via **Settings → Devices & Services → Add Integration** and provide your **email** and **password**.
 

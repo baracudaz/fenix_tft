@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - README: the introduction names the supported thermostats (TFT Wi-Fi, TFT Wi-Fi RF, WiFi Box) and says who develops and hosts the integration; the feature list mentions the hourly energy statistic and the Defrost and Boost presets; the HACS instructions for Home Assistant 2026.10 and older no longer add a custom repository.
 - The development instructions moved from the README to `CONTRIBUTING.md`, which now names Ruff instead of Black.
 - README: the Marketplace and HACS buttons open the repository under its new name, `fenix-group-cz/fenix-control`.
+- The integration is now called **FENIX Control**, like the FENIX app (was "Fenix TFT WiFi Thermostat"). The name changes in the Marketplace, on the integrations page, in notifications and in repair messages. The domain stays `fenix_tft`, so entities, settings, automations and statistics are not affected.
 
 ---
 

@@ -339,7 +339,7 @@ class FenixTFTCoordinator(DataUpdateCoordinator[FenixTFTData]):
         """Handle a failed data update: log, track failures, and raise."""
         self._consecutive_failures += 1
         if not self._unavailable_logged:
-            _LOGGER.warning("Fenix TFT cloud API is unavailable: %s", err)
+            _LOGGER.warning("FENIX cloud API is unavailable: %s", err)
             self._unavailable_logged = True
         else:
             _LOGGER.debug(
@@ -359,13 +359,13 @@ class FenixTFTCoordinator(DataUpdateCoordinator[FenixTFTData]):
                     "consecutive_failures": str(CONSECUTIVE_FAILURES_BEFORE_ISSUE),
                 },
             )
-        msg = f"Error fetching Fenix TFT data: {err}"
+        msg = f"Error fetching FENIX Control data: {err}"
         raise UpdateFailed(msg) from err
 
     def _handle_update_success(self) -> None:
         """Reset failure state and clear any repair issue on a successful update."""
         if self._unavailable_logged:
-            _LOGGER.info("Fenix TFT cloud API is back online")
+            _LOGGER.info("FENIX cloud API is back online")
             self._unavailable_logged = False
         ir.async_delete_issue(self.hass, DOMAIN, self._unavailable_issue_id)
         self._consecutive_failures = 0

@@ -1,5 +1,5 @@
 {
-  "name": "Fenix TFT WiFi Thermostat",
+  "name": "FENIX Control",
   "render_readme": true,
   "homeassistant": "2026.11.0",
   "content_in_root": false

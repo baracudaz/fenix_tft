@@ -21,7 +21,7 @@ rules:
     status: exempt
     comment: >
       Removal follows the standard Home Assistant UI flow: Settings → Devices & Services
-      → Fenix TFT → three-dot menu → Delete. No integration-specific removal steps required.
+      → FENIX Control → three-dot menu → Delete. No integration-specific removal steps required.
   entity-event-setup: done
   entity-unique-id: done
   has-entity-name: done
