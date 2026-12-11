@@ -1,5 +1,5 @@
 {
-  "title": "Fenix TFT WiFi Thermostat",
+  "title": "FENIX Control",
   "config": {
     "error": {
       "cannot_connect": "Failed to connect to the FENIX cloud.",
@@ -164,8 +164,8 @@
   },
   "issues": {
     "coordinator_unavailable": {
-      "title": "Cannot connect to Fenix TFT",
-      "description": "The integration has failed to connect to the Fenix TFT cloud API {consecutive_failures} times in a row. To resolve this:\n1. Check your internet connection.\n2. Verify the Fenix cloud service is accessible.\n3. Reload the integration from **Settings → Devices & Services → Fenix TFT → ⋮ → Reload**.\n4. If the problem persists, reconfigure your account credentials."
+      "title": "Cannot connect to FENIX Control",
+      "description": "The integration has failed to connect to the FENIX Control cloud API {consecutive_failures} times in a row. To resolve this:\n1. Check your internet connection.\n2. Verify the Fenix cloud service is accessible.\n3. Reload the integration from **Settings → Devices & Services → FENIX Control → ⋮ → Reload**.\n4. If the problem persists, reconfigure your account credentials."
     }
   },
   "exceptions": {
